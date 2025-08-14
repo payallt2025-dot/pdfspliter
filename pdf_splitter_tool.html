@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Splitter - Split PDF Pages Online</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 60px 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            background: #f8f9ff;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+            transform: scale(1.02);
+        }
+
+        .upload-area input[type="file"] {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            font-size: 1.3em;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .upload-subtext {
+            color: #666;
+            font-size: 1em;
+        }
+
+        .file-info {
+            background: #e8f4f8;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .file-info.show {
+            display: block;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: #333;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+
+        .file-details {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .split-options {
+            margin: 30px 0;
+        }
+
+        .option-group {
+            background: #f8f9ff;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .option-group.active {
+            border-color: #667eea;
+            background: #f0f2ff;
+        }
+
+        .option-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+
+        .radio-input {
+            margin-right: 15px;
+            transform: scale(1.2);
+        }
+
+        .option-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .option-description {
+            color: #666;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        .input-group {
+            display: none;
+        }
+
+        .input-group.show {
+            display: block;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .input-help {
+            margin-top: 8px;
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .action-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 18px 40px;
+            font-size: 1.1em;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin: 20px 0;
+            opacity: 0.6;
+        }
+
+        .action-button:enabled {
+            opacity: 1;
+        }
+
+        .action-button:enabled:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .progress-container {
+            display: none;
+            margin: 20px 0;
+        }
+
+        .progress-container.show {
+            display: block;
+        }
+
+        .progress-bar {
+            background: #f0f0f0;
+            border-radius: 10px;
+            overflow: hidden;
+            height: 8px;
+            margin-bottom: 10px;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            text-align: center;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .downloads-container {
+            display: none;
+            margin: 30px 0;
+        }
+
+        .downloads-container.show {
+            display: block;
+        }
+
+        .download-item {
+            background: #f8f9ff;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #e0e6ff;
+        }
+
+        .download-info {
+            flex: 1;
+        }
+
+        .download-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .download-details {
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .download-button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .download-button:hover {
+            background: #5a6fd8;
+            transform: translateY(-1px);
+        }
+
+        .error-message {
+            background: #ffe6e6;
+            color: #d63031;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #d63031;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .security-notice {
+            background: #e8f5e8;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 30px;
+            border-left: 4px solid #00b894;
+        }
+
+        .security-notice h3 {
+            color: #00b894;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .security-notice p {
+            color: #333;
+            line-height: 1.5;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .upload-area {
+                padding: 40px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>PDF Splitter</h1>
+            <p>Split your PDF files securely in your browser - No upload required</p>
+        </div>
+
+        <div class="main-content">
+            <!-- File Upload Area -->
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📄</div>
+                <div class="upload-text">Choose PDF file or drag and drop</div>
+                <div class="upload-subtext">Maximum file size: 50MB</div>
+                <input type="file" id="pdfInput" accept=".pdf" />
+            </div>
+
+            <!-- File Information -->
+            <div class="file-info" id="fileInfo">
+                <div class="file-name" id="fileName"></div>
+                <div class="file-details" id="fileDetails"></div>
+            </div>
+
+            <!-- Error Message -->
+            <div class="error-message" id="errorMessage"></div>
+
+            <!-- Split Options -->
+            <div class="split-options" id="splitOptions" style="display: none;">
+                <h3 style="margin-bottom: 20px; color: #333;">Choose Split Method</h3>
+                
+                <!-- Page Range Option -->
+                <div class="option-group active" id="rangeOption">
+                    <div class="option-header" onclick="selectOption('range')">
+                        <input type="radio" name="splitMethod" value="range" class="radio-input" checked>
+                        <div class="option-title">Split by Page Range</div>
+                    </div>
+                    <div class="option-description">
+                        Extract specific pages or page ranges from your PDF
+                    </div>
+                    <div class="input-group show" id="rangeInput">
+                        <input type="text" class="form-input" id="pageRange" placeholder="e.g., 1-3,5,7-9" />
+                        <div class="input-help">
+                            Enter page numbers separated by commas. Use dashes for ranges (e.g., 1-3,5,7-9)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Split All Pages Option -->
+                <div class="option-group" id="allPagesOption">
+                    <div class="option-header" onclick="selectOption('all')">
+                        <input type="radio" name="splitMethod" value="all" class="radio-input">
+                        <div class="option-title">Split All Pages</div>
+                    </div>
+                    <div class="option-description">
+                        Create a separate PDF file for each page in your document
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Button -->
+            <button class="action-button" id="splitButton" disabled onclick="splitPDF()">
+                <span id="buttonText">Split PDF</span>
+                <div class="spinner" id="buttonSpinner" style="display: none;"></div>
+            </button>
+
+            <!-- Progress Bar -->
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-text" id="progressText">Processing...</div>
+            </div>
+
+            <!-- Downloads -->
+            <div class="downloads-container" id="downloadsContainer">
+                <h3 style="margin-bottom: 15px; color: #333;">Download Split Files</h3>
+                <div id="downloadsList"></div>
+            </div>
+
+            <!-- Security Notice -->
+            <div class="security-notice">
+                <h3>🔒 Your Privacy is Protected</h3>
+                <p>All PDF processing happens directly in your browser. Your files are never uploaded to any server, ensuring complete privacy and security. This tool works entirely offline once loaded.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentPDF = null;
+        let totalPages = 0;
+        let selectedMethod = 'range';
+
+        // Initialize PDF.js worker
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // DOM elements
+        const uploadArea = document.getElementById('uploadArea');
+        const pdfInput = document.getElementById('pdfInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileDetails = document.getElementById('fileDetails');
+        const splitOptions = document.getElementById('splitOptions');
+        const splitButton = document.getElementById('splitButton');
+        const errorMessage = document.getElementById('errorMessage');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const downloadsContainer = document.getElementById('downloadsContainer');
+        const downloadsList = document.getElementById('downloadsList');
+
+        // Event listeners
+        uploadArea.addEventListener('click', () => pdfInput.click());
+        uploadArea.addEventListener('dragover', handleDragOver);
+        uploadArea.addEventListener('dragleave', handleDragLeave);
+        uploadArea.addEventListener('drop', handleDrop);
+        pdfInput.addEventListener('change', handleFileSelect);
+
+        // Drag and drop handlers
+        function handleDragOver(e) {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        }
+
+        // File selection handler
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) {
+                handleFile(file);
+            }
+        }
+
+        // File processing
+        async function handleFile(file) {
+            hideError();
+            
+            // Validate file type
+            if (file.type !== 'application/pdf') {
+                showError('Please select a valid PDF file.');
+                return;
+            }
+
+            // Validate file size (50MB limit)
+            if (file.size > 50 * 1024 * 1024) {
+                showError('File size too large. Please select a file smaller than 50MB.');
+                return;
+            }
+
+            try {
+                // Read file as array buffer
+                const arrayBuffer = await file.arrayBuffer();
+                
+                // Load PDF with pdf-lib
+                currentPDF = await PDFLib.PDFDocument.load(arrayBuffer);
+                totalPages = currentPDF.getPageCount();
+
+                // Display file info
+                fileName.textContent = file.name;
+                fileDetails.textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB • ${totalPages} pages`;
+                fileInfo.classList.add('show');
+                splitOptions.style.display = 'block';
+                splitButton.disabled = false;
+
+            } catch (error) {
+                showError('Failed to load PDF. Please ensure the file is not corrupted.');
+                console.error('PDF loading error:', error);
+            }
+        }
+
+        // Split method selection
+        function selectOption(method) {
+            selectedMethod = method;
+            
+            // Update radio buttons
+            document.querySelectorAll('input[name="splitMethod"]').forEach(radio => {
+                radio.checked = radio.value === method;
+            });
+
+            // Update option groups
+            document.querySelectorAll('.option-group').forEach(group => {
+                group.classList.remove('active');
+            });
+            
+            if (method === 'range') {
+                document.getElementById('rangeOption').classList.add('active');
+                document.getElementById('rangeInput').classList.add('show');
+            } else {
+                document.getElementById('allPagesOption').classList.add('active');
+                document.getElementById('rangeInput').classList.remove('show');
+            }
+        }
+
+        // Parse page range string
+        function parsePageRange(rangeStr) {
+            const pages = [];
+            const parts = rangeStr.split(',');
+
+            for (let part of parts) {
+                part = part.trim();
+                if (part.includes('-')) {
+                    const [start, end] = part.split('-').map(n => parseInt(n.trim()));
+                    if (isNaN(start) || isNaN(end) || start < 1 || end > totalPages || start > end) {
+                        throw new Error(`Invalid range: ${part}`);
+                    }
+                    for (let i = start; i <= end; i++) {
+                        pages.push(i);
+                    }
+                } else {
+                    const pageNum = parseInt(part);
+                    if (isNaN(pageNum) || pageNum < 1 || pageNum > totalPages) {
+                        throw new Error(`Invalid page number: ${part}`);
+                    }
+                    pages.push(pageNum);
+                }
+            }
+
+            // Remove duplicates and sort
+            return [...new Set(pages)].sort((a, b) => a - b);
+        }
+
+        // Split PDF function
+        async function splitPDF() {
+            if (!currentPDF) return;
+
+            hideError();
+            showProgress('Preparing to split PDF...');
+            clearDownloads();
+
+            try {
+                let splitTasks = [];
+
+                if (selectedMethod === 'range') {
+                    // Split by page range
+                    const pageRangeInput = document.getElementById('pageRange').value.trim();
+                    if (!pageRangeInput) {
+                        showError('Please enter a page range (e.g., 1-3,5,7-9)');
+                        hideProgress();
+                        return;
+                    }
+
+                    const pages = parsePageRange(pageRangeInput);
+                    splitTasks.push({
+                        pages: pages,
+                        filename: `split_${pdfInput.files[0].name}`
+                    });
+
+                } else if (selectedMethod === 'all') {
+                    // Split all pages individually
+                    for (let i = 1; i <= totalPages; i++) {
+                        splitTasks.push({
+                            pages: [i],
+                            filename: `page_${i}_${pdfInput.files[0].name}`
+                        });
+                    }
+                }
+
+                // Process each split task
+                for (let i = 0; i < splitTasks.length; i++) {
+                    const task = splitTasks[i];
+                    const progress = ((i + 1) / splitTasks.length) * 100;
+                    
+                    updateProgress(progress, `Processing ${task.filename}...`);
+
+                    // Create new PDF document
+                    const newPDF = await PDFLib.PDFDocument.create();
+
+                    // Copy pages (convert to 0-based indexing)
+                    const pageIndices = task.pages.map(p => p - 1);
+                    const copiedPages = await newPDF.copyPages(currentPDF, pageIndices);
+
+                    // Add pages to new document
+                    copiedPages.forEach(page => newPDF.addPage(page));
+
+                    // Generate PDF bytes
+                    const pdfBytes = await newPDF.save();
+
+                    // Create download link
+                    createDownloadLink(task.filename, pdfBytes, task.pages);
+
+                    // Small delay to prevent UI blocking
+                    await new Promise(resolve => setTimeout(resolve, 10));
+                }
+
+                hideProgress();
+                showDownloads();
+
+            } catch (error) {
+                hideProgress();
+                showError(`Error splitting PDF: ${error.message}`);
+                console.error('Split error:', error);
+            }
+        }
+
+        // Create download link
+        function createDownloadLink(filename, pdfBytes, pages) {
+            const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+            const url = URL.createObjectURL(blob);
+
+            const downloadItem = document.createElement('div');
+            downloadItem.className = 'download-item';
+
+            const info = document.createElement('div');
+            info.className = 'download-info';
+
+            const name = document.createElement('div');
+            name.className = 'download-name';
+            name.textContent = filename;
+
+            const details = document.createElement('div');
+            details.className = 'download-details';
+            details.textContent = `Pages: ${pages.join(', ')} • ${(pdfBytes.length / 1024).toFixed(1)} KB`;
+
+            info.appendChild(name);
+            info.appendChild(details);
+
+            const button = document.createElement('button');
+            button.className = 'download-button';
+            button.textContent = 'Download';
+            button.onclick = () => {
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            };
+
+            downloadItem.appendChild(info);
+            downloadItem.appendChild(button);
+            downloadsList.appendChild(downloadItem);
+        }
+
+        // UI helper functions
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('show');
+        }
+
+        function hideError() {
+            errorMessage.classList.remove('show');
+        }
+
+        function showProgress(message) {
+            progressText.textContent = message;
+            progressContainer.classList.add('show');
+            splitButton.disabled = true;
+            document.getElementById('buttonText').textContent = 'Processing...';
+            document.getElementById('buttonSpinner').style.display = 'block';
+        }
+
+        function updateProgress(percentage, message) {
+            progressFill.style.width = `${percentage}%`;
+            progressText.textContent = message;
+        }
+
+        function hideProgress() {
+            progressContainer.classList.remove('show');
+            splitButton.disabled = false;
+            document.getElementById('buttonText').textContent = 'Split PDF';
+            document.getElementById('buttonSpinner').style.display = 'none';
+        }
+
+        function showDownloads() {
+            downloadsContainer.classList.add('show');
+        }
+
+        function clearDownloads() {
+            downloadsList.innerHTML = '';
+            downloadsContainer.classList.remove('show');
+        }
+
+        // Initialize radio button event listeners
+        document.querySelectorAll('input[name="splitMethod"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                selectOption(e.target.value);
+            });
+        });
+    </script>
+</body>
+</html>
